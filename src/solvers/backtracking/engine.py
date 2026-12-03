@@ -185,5 +185,5 @@ if __name__ == "__main__":
     if solver.timed_out:
         print("explored whole tree (guaranteed optimal): False")
         print("-> a limit was reached, so this is the best schedule found so far (valid, maybe not optimal).")
-    else:
+    else: 
         print("explored whole tree (guaranteed optimal): True")
