@@ -41,10 +41,9 @@ class TestPublicExports:
     def test_expected_symbols_exported(self) -> None:
         assert memetic_pkg.__version__ == "1.0.0"
         expected = {
-            "generate_neighbor",
-            "insert_neighbor",
+            "n5_neighbor",
+            "n5_neighbors",
             "run_memetic_algorithm",
-            "swap_neighbor",
             "tabu_search",
         }
         assert set(memetic_pkg.__all__) == expected

@@ -4,7 +4,7 @@ import random
 
 from src.models.problem_instance import ProblemInstance
 from src.solvers.genetic.encoding import evaluate_fitness
-from src.solvers.memetic.neighborhood import generate_neighbor
+from src.solvers.memetic.neighborhood import n5_neighbors
 
 
 def tabu_search(
@@ -15,6 +15,7 @@ def tabu_search(
     neighbors_per_iter: int = 10,
     tenure: int = 7,
 ) -> tuple[list[int], int]:
+    """Run N5-based tabu search local improvement on an OBR chromosome."""
     if iterations <= 0:
         raise ValueError("iterations must be positive")
     if neighbors_per_iter <= 0:
@@ -33,29 +34,38 @@ def tabu_search(
 
     tabu_list: list[tuple[int, int]] = []
 
-    # Tabu search iterations
+    # Tabu search iterations using the N5 critical-block neighborhood
     for _ in range(iterations):
+        candidates = n5_neighbors(instance, current_chromosome, rng=rng)
+        if not candidates:
+            break
+
+        if len(candidates) > neighbors_per_iter:
+            candidates = rng.sample(candidates, neighbors_per_iter)
+
+        evaluated_candidates: list[tuple[int, list[int], tuple[int, int]]] = []
         allowed_candidates: list[tuple[int, list[int], tuple[int, int]]] = []
 
-        # Sample candidate neighbors
-        for _ in range(neighbors_per_iter):
-            neighbor, move = generate_neighbor(current_chromosome, rng)
-            if neighbor is None or move is None:
-                continue
-
+        for neighbor, move in candidates:
             fitness = evaluate_fitness(instance, neighbor)
-            is_tabu = move in tabu_list
+            entry = (fitness, neighbor, move)
+            evaluated_candidates.append(entry)
 
+            is_tabu = move in tabu_list
             # Aspiration criterion: allow if not tabu or strictly better than best_fitness
             if (not is_tabu) or (fitness < best_fitness):
-                allowed_candidates.append((fitness, neighbor, move))
+                allowed_candidates.append(entry)
 
-        # If all sampled neighbors are rejected, skip this iteration
-        if not allowed_candidates:
-            continue
+        if allowed_candidates:
+            best_candidate = min(allowed_candidates, key=lambda item: item[0])
+        else:
+            # All N5 moves are tabu and fail aspiration: pick oldest tabu move to avoid stalling
+            tabu_rank = {move: idx for idx, move in enumerate(tabu_list)}
+            best_candidate = min(
+                evaluated_candidates,
+                key=lambda item: (tabu_rank[item[2]], item[0]),
+            )
 
-        # Pick the best allowed neighbor (lowest makespan)
-        best_candidate = min(allowed_candidates, key=lambda item: item[0])
         cand_fitness, cand_chromosome, cand_move = best_candidate
 
         # Move to the chosen neighbor (even if worse than current)
@@ -64,6 +74,8 @@ def tabu_search(
 
         # Update tabu list with the new move
         if tenure > 0:
+            if cand_move in tabu_list:
+                tabu_list.remove(cand_move)
             tabu_list.append(cand_move)
             if len(tabu_list) > tenure:
                 tabu_list.pop(0)
