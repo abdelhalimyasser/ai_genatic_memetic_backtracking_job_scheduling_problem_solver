@@ -1,3 +1,18 @@
+"""
+### Genetic Algorithm Crossover Operators
+This module implements crossover operators for the genetic algorithm, specifically `job-based crossover`.
+
+### How Job-Based Crossover Works
+1. Select a random subset of jobs from one parent.
+2. Copy the genes belonging to the chosen jobs from the first parent to the child.
+3. Fill the remaining slots in the child with genes from the second parent, maintaining their order.
+
+### References:
+- [Heuristic Approaches for Solving Job-Shop Scheduling Problems]()
+    - **Sarah M. Nasr**, **Sahar A. Sallam**, and **Rizk M. Rizk-Allah**, `ISSN: 1110-1180`, `1, January 2026`
+"""
+
+
 from __future__ import annotations
 
 import random
@@ -9,7 +24,6 @@ def job_based_crossover(
     num_jobs: int,
     rng: random.Random,
 ) -> list[int]:
-
     if len(parent1) != len(parent2):
         raise ValueError("parent1 and parent2 must have the same length")
     if num_jobs <= 0:

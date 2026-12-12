@@ -1,3 +1,19 @@
+"""
+### N5 critical-block neighborhood for active schedules (Nowicki & Smutnicki, 1996).
+This neighborhood is used in the memetic algorithm's local search and tabu search.
+
+### How it works:
+1. Decode the OBR chromosome into an active schedule.
+2. Extract one critical path from the schedule.
+3. Identify adjacent critical-block pairs on the critical path.
+4. For each pair of operations (u, v) in the critical blocks:
+   a. If u and v are on the same machine and belong to different jobs, create a neighbor by swapping their order in the OBR chromosome.
+5. Return all unique neighbors generated from the critical-block pairs.
+
+### References:
+"""
+
+
 from __future__ import annotations
 
 import random
@@ -20,6 +36,7 @@ def _build_chromosome_op_positions(
         op_id = seen_counts[job_id]
         seen_counts[job_id] = op_id + 1
         op_positions[(job_id, op_id)] = idx
+
     return op_positions
 
 

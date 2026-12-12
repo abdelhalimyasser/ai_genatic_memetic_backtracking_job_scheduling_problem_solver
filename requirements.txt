@@ -7,7 +7,7 @@ matplotlib
 plotly
 
 # GUI
-nicegui
+streamlit
 
 # Testing
 pytest

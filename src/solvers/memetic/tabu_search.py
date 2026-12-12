@@ -1,3 +1,22 @@
+"""
+### Tabu search local improvement for OBR using the N5 critical-block neighborhood.
+The tabu list stores the last `tenure` moves (pairs of operations swapped).
+
+### How it works
+1. Start with an initial OBR chromosome and its fitness (makespan).
+2. For a fixed number of iterations:
+   a. Generate the N5 neighborhood of the current chromosome.
+   b. Evaluate the fitness of each neighbor.
+   c. Select the best neighbor that is not tabu, or satisfies the aspiration criterion.
+   d. Move to the selected neighbor, update the tabu list, and update the best solution found so far.
+3. Return the best chromosome and its fitness after all iterations.
+4. If a tabu move results in a strictly better solution than the best found so far, it is allowed.
+5. The tenure parameter controls how long a move remains tabu, preventing cycling and encouraging exploration of the search space.
+
+### References:
+
+"""
+
 from __future__ import annotations
 
 import random
@@ -6,6 +25,20 @@ from src.models.problem_instance import ProblemInstance
 from src.solvers.genetic.encoding import evaluate_fitness
 from src.solvers.memetic.neighborhood import n5_neighbors
 
+
+def _check_positive_integer(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
+    if value <= 0:
+        raise ValueError(f"{name} must be positive, got {value}")
+
+
+def _check_non_negative_integer(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative, got {value}")
+    
 
 def tabu_search(
     instance: ProblemInstance,
@@ -16,15 +49,12 @@ def tabu_search(
     tenure: int = 7,
 ) -> tuple[list[int], int]:
     """Run N5-based tabu search local improvement on an OBR chromosome."""
-    if iterations <= 0:
-        raise ValueError("iterations must be positive")
-    if neighbors_per_iter <= 0:
-        raise ValueError("neighbors_per_iter must be positive")
-    if tenure < 0:
-        raise ValueError("tenure must be non-negative")
-
     if not chromosome:
         return [], 0
+    
+    _check_positive_integer("iterations", iterations)
+    _check_positive_integer("neighbors_per_iter", neighbors_per_iter)
+    _check_non_negative_integer("tenure", tenure)
 
     current_chromosome = chromosome[:]
     current_fitness = evaluate_fitness(instance, current_chromosome)

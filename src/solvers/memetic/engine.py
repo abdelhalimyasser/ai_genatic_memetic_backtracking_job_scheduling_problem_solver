@@ -1,5 +1,23 @@
+"""
+Memetic Algorithm Solver for Job Shop Scheduling Problem (JSSP)
+This module implements a memetic algorithm to solve the Job Shop Scheduling Problem (JSSP).
+
+How it works:
+1. Initialize a population of OBR chromosomes representing potential schedules.
+2. For a fixed number of generations:
+   a. Evaluate the fitness (makespan) of each chromosome.
+   b. Select parents using tournament selection.
+   c. Apply crossover and mutation to generate offspring.
+   d. Optionally apply local search (tabu search) to improve offspring.
+3. Return the best schedule found after all generations.
+
+References:
+"""
+
+
 from __future__ import annotations
 
+from collections.abc import Callable
 import random
 import time
 
@@ -17,6 +35,27 @@ from src.solvers.genetic.selection import tournament_selection
 from src.solvers.memetic.tabu_search import tabu_search
 
 
+def _check_positive_integer(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
+    if value <= 0:
+        raise ValueError(f"{name} must be positive, got {value}")
+
+
+def _check_non_negative_integer(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative, got {value}")
+
+
+def _check_probability(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number, got {type(value).__name__}")
+    if not (0.0 <= value <= 1.0):
+        raise ValueError(f"{name} must be between 0.0 and 1.0")
+
+
 def run_memetic_algorithm(
     instance: ProblemInstance,
     population_size: int = 50,
@@ -30,28 +69,23 @@ def run_memetic_algorithm(
     neighbors_per_iter: int = 10,
     tabu_tenure: int = 7,
     seed: int | None = None,
+    on_generation: Callable[[int, int, float], None] | None = None,
+    on_best_schedule: Callable[[int, ScheduleResult], None] | None = None,
 ) -> ScheduleResult:
     # Step 1: Validate parameters
-    if population_size <= 0:
-        raise ValueError("population_size must be positive")
-    if generations < 0:
-        raise ValueError("generations must be non-negative")
-    if not (0.0 <= crossover_rate <= 1.0):
-        raise ValueError("crossover_rate must be between 0.0 and 1.0")
-    if not (0.0 <= mutation_rate <= 1.0):
-        raise ValueError("mutation_rate must be between 0.0 and 1.0")
-    if tournament_size <= 0:
-        raise ValueError("tournament_size must be positive")
+    _check_positive_integer("population_size", population_size)
+    _check_non_negative_integer("generations", generations)
+    _check_probability("crossover_rate", crossover_rate)
+    _check_probability("mutation_rate", mutation_rate)
+    _check_positive_integer("tournament_size", tournament_size)
+    _check_non_negative_integer("elitism_count", elitism_count)
     if not (0 <= elitism_count <= population_size):
         raise ValueError("elitism_count must be between 0 and population_size")
-    if not (0.0 <= local_search_rate <= 1.0):
-        raise ValueError("local_search_rate must be between 0.0 and 1.0")
-    if tabu_iterations <= 0:
-        raise ValueError("tabu_iterations must be positive")
-    if neighbors_per_iter <= 0:
-        raise ValueError("neighbors_per_iter must be positive")
-    if tabu_tenure < 0:
-        raise ValueError("tabu_tenure must be non-negative")
+
+    _check_probability("local_search_rate", local_search_rate)
+    _check_positive_integer("tabu_iterations", tabu_iterations)
+    _check_positive_integer("neighbors_per_iter", neighbors_per_iter)
+    _check_non_negative_integer("tabu_tenure", tabu_tenure)
 
     start_time = time.perf_counter()
     rng = random.Random(seed)
@@ -65,7 +99,7 @@ def run_memetic_algorithm(
     best_fitness = fitnesses[best_idx]
 
     # Step 3: Evolution loop across generations
-    for _ in range(generations):
+    for gen in range(generations):
         next_population: list[list[int]] = []
         next_fitnesses: list[int] = []
 
@@ -116,9 +150,32 @@ def run_memetic_algorithm(
 
         # Track the best individual found so far
         gen_best_idx = min(range(population_size), key=lambda idx: fitnesses[idx])
+        improved = False
         if fitnesses[gen_best_idx] < best_fitness:
             best_fitness = fitnesses[gen_best_idx]
             best_chromosome = population[gen_best_idx][:]
+            improved = True
+
+        if on_generation is not None:
+            avg_fitness = sum(fitnesses) / population_size
+            on_generation(gen + 1, best_fitness, avg_fitness)
+
+        if on_best_schedule is not None and (gen == 0 or improved):
+            live_makespan, live_machines, live_jobs = decode_active_obr(
+                instance, best_chromosome
+            )
+            on_best_schedule(
+                gen + 1,
+                ScheduleResult(
+                    instance_name=instance.name,
+                    algorithm_name="Memetic Algorithm",
+                    makespan=live_makespan,
+                    is_feasible=True,
+                    runtime_sec=time.perf_counter() - start_time,
+                    machine_schedules=live_machines,
+                    job_schedules=live_jobs,
+                ),
+            )
 
     # Step 4: Final schedule decoding and validation
     makespan, machine_schedules, job_schedules = decode_active_obr(

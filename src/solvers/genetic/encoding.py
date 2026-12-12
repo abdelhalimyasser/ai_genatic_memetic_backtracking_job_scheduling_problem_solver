@@ -1,3 +1,36 @@
+"""
+### Genetic Algorithm Encoding and Decoding for Job Shop Scheduling Problem
+
+using `OBR (Operation-Based Representation)` encoding, 
+where each chromosome is a list of job IDs representing the order of operations to be scheduled. 
+
+### How OBR Encoding Works
+#### Suppose you have 3 jobs (J1, J2, J3), each with 2 operations:
+Chromosome: `[J2, J1, J3, J1, J2, J3]`
+ - 1st J2 → Operation 1 of Job 2 (O_{2,1})
+ - 1st J1 → Operation 1 of Job 1 (O_{1,1})
+ - 1st J3 → Operation 1 of Job 3 (O_{3,1})
+ - 2nd J1 → Operation 2 of Job 1 (O_{1,2})
+ - 2nd J2 → Operation 2 of Job 2 (O_{2,2})
+ - 2nd J3 → Operation 2 of Job 3 (O_{3,2})
+
+### Decoding OBR Chromosome to Schedule
+1. Initialize job and machine ready times to 0.
+2. For each job ID in the chromosome:
+   - Determine the next operation for that job.
+   - Find the earliest feasible start time based on job and machine ready times.
+   - Schedule the operation and update ready times.
+
+### Fitness Evaluation
+- The fitness of a chromosome is evaluated by decoding it into a schedule and calculating the makespan, which is the total time required to complete all jobs. 
+- Lower makespan indicates a better solution, so the fitness function returns the makespan as an integer value. 
+
+## References:
+- [ANALYSIS OF SELECTION SCHEMES FOR SOLVING JOB SHOP SCHEDULING PROBLEM USING GENETIC ALGORITHM]()
+    - **A.Ranjini**, **B.S.E.Zoraida**, `eISSN: 2319-1163`, ` 11, November 2013`
+
+"""
+
 from __future__ import annotations
 
 import random
@@ -7,7 +40,6 @@ from src.models.scheduled_operation import ScheduledOperation
 
 
 def create_chromosome(instance: ProblemInstance, r: random.Random) -> list[int]:
-    """Create a valid OBR chromosome."""
     chromosome = [    # as it is represented as matrix
         job_id
         for job_id in range(instance.num_jobs)
@@ -17,8 +49,12 @@ def create_chromosome(instance: ProblemInstance, r: random.Random) -> list[int]:
     return chromosome
 
 
-def _find_active_slot(machine_ops: list[ScheduledOperation], job_ready_time: int,
-                      machine_ready_time: int, duration: int) -> tuple[int, int]:
+def _find_active_slot(
+        machine_ops: list[ScheduledOperation], 
+        job_ready_time: int,
+        machine_ready_time: int,
+        duration: int
+) -> tuple[int, int]:
 
     earliest_start = max(job_ready_time, machine_ready_time)
 
@@ -41,15 +77,13 @@ def _find_active_slot(machine_ops: list[ScheduledOperation], job_ready_time: int
 def decode_active_obr(
     instance: ProblemInstance, chromosome: list[int]
 ) -> tuple[int, dict[int, list[ScheduledOperation]], dict[int, list[ScheduledOperation]]]:
-    """Decode an Active OBR chromosome into feasible machine and job schedules."""
-    next_op_idx = [0] * instance.num_jobs   # the next op index [0, 2], j0 -> never done any thing, j1 -> finished 2 next is 3
-    job_ready = [0] * instance.num_jobs # when job become ready [7, 8], j0 -> will start after time 7, j1 -> will start after time 8
-    machine_ready = [0] * instance.num_machines # when the machine ready, [10, 8], m0 -> will finish after 10, m1 -> will end after 8
-
+    
+    next_op_idx   = [0] * instance.num_jobs
+    job_ready     = [0] * instance.num_jobs
+    machine_ready = [0] * instance.num_machines
     machine_schedules = {
         m: [] for m in range(instance.num_machines)
     }
-
     job_schedules = {
         j: [] for j in range(instance.num_jobs)
     }

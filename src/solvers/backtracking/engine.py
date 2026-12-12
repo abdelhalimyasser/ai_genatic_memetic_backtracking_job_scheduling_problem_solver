@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import math
 import sys
 import time
@@ -42,6 +43,7 @@ class BacktrackingSolver:
         depth_increment: int = 3,
         max_nodes: int | None = None,
         max_seconds: float | None = None,
+        on_best_schedule: Callable[[int, ScheduleResult], None] | None = None,
     ):
         if not isinstance(instance, ProblemInstance):
             raise TypeError("instance must be a ProblemInstance")
@@ -66,6 +68,8 @@ class BacktrackingSolver:
         self.depth_increment = depth_increment
         self.max_nodes = max_nodes
         self.max_seconds = max_seconds
+        self.on_best_schedule = on_best_schedule
+        self.search_start_time: float = 0.0
         sys.setrecursionlimit(max(1000, instance.total_operations + 100))
 
     def solve(self) -> "BacktrackingSolver":
@@ -76,8 +80,9 @@ class BacktrackingSolver:
         self.timed_out = False
         self.completed_search = False
         self.depth_limits: list[int] = []
+        self.search_start_time = time.perf_counter()
         self.deadline = (
-            time.perf_counter() + self.max_seconds
+            self.search_start_time + self.max_seconds
             if self.max_seconds is not None
             else None
         )
@@ -117,6 +122,11 @@ class BacktrackingSolver:
             if self.best_makespan is None or state.makespan < self.best_makespan:
                 self.best_makespan = state.makespan
                 self.best_schedule = list(state.scheduled)
+                if self.on_best_schedule is not None:
+                    live_res = _build_result(
+                        self.instance, self.best_schedule, self.search_start_time
+                    )
+                    self.on_best_schedule(self.nodes, live_res)
             return
 
         # Do not expand this state beyond the current iterative depth limit.
@@ -175,6 +185,7 @@ def run_backtracking(
     depth_increment: int = 3,
     max_nodes: int | None = None,
     max_seconds: float | None = None,
+    on_best_schedule: Callable[[int, ScheduleResult], None] | None = None,
 ) -> ScheduleResult:
     """Run Backtracking with iterative deepening; no node/time limit by default."""
     if not isinstance(instance, ProblemInstance):
@@ -187,6 +198,7 @@ def run_backtracking(
         depth_increment=depth_increment,
         max_nodes=max_nodes,
         max_seconds=max_seconds,
+        on_best_schedule=on_best_schedule,
     ).solve()
     schedule = (
         solver.best_schedule
