@@ -39,7 +39,6 @@ def _build_chromosome_op_positions(
 
     return op_positions
 
-
 def _extract_critical_path(
     machine_schedules: dict[int, list[ScheduledOperation]],
     job_schedules: dict[int, list[ScheduledOperation]],
@@ -65,6 +64,7 @@ def _extract_critical_path(
     if not sinks:
         return []
 
+    #select start point
     current = rng.choice(sinks) if rng is not None and len(sinks) > 1 else sinks[0]
     path_reversed: list[Operation] = []
     visited: set[tuple[int, int]] = set()
@@ -97,17 +97,18 @@ def _extract_critical_path(
     path_reversed.reverse()
     return path_reversed
 
-
 def _find_n5_swap_pairs(
     critical_path: list[Operation],
 ) -> list[tuple[Operation, Operation]]:
     """Extract N5 adjacent critical-block pairs (Nowicki & Smutnicki, 1996)."""
+
     if len(critical_path) < 2:
         return []
-
+    # list of block -> block : list of operation
     blocks: list[list[Operation]] = []
     for op in critical_path:
         if not blocks or blocks[-1][0].machine_id != op.machine_id:
+            # create new block for every machine
             blocks.append([op])
         else:
             blocks[-1].append(op)
@@ -124,8 +125,10 @@ def _find_n5_swap_pairs(
             continue
 
         candidates: list[tuple[Operation, Operation]] = []
+        # not the first block
         if block_idx > 0:
             candidates.append((block[0], block[1]))
+        # not the last block
         if block_idx < num_blocks - 1:
             candidates.append((block[-2], block[-1]))
 
@@ -139,7 +142,6 @@ def _find_n5_swap_pairs(
 
     return pairs
 
-
 def _apply_n5_swap(
     chromosome: list[int],
     op_positions: dict[tuple[int, int], int],
@@ -148,6 +150,7 @@ def _apply_n5_swap(
     num_machines: int,
 ) -> tuple[list[int], tuple[int, int]] | tuple[None, None]:
     """Reorder chromosome slice so operation v precedes operation u in OBR."""
+    # position of u & v
     p_u = op_positions[(u.job_id, u.operation_id)]
     p_v = op_positions[(v.job_id, v.operation_id)]
 
@@ -170,7 +173,6 @@ def _apply_n5_swap(
     uid_v = v.job_id * num_machines + v.operation_id
     move = (min(uid_u, uid_v), max(uid_u, uid_v))
     return neighbor, move
-
 
 def n5_neighbors(
     instance: ProblemInstance,
@@ -216,7 +218,7 @@ def n5_neighbors(
 
     return neighbors
 
-
+# return a random neighbor
 def n5_neighbor(
     instance: ProblemInstance,
     chromosome: list[int],
