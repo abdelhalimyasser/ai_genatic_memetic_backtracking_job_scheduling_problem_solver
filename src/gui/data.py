@@ -1,8 +1,7 @@
-"""Dataset discovery, schedule/history tabular conversion, and CSV export helpers."""
+"""Dataset discovery, schedule/history DataFrame conversion, and CSV export."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -11,91 +10,76 @@ from src.core.parser import ParserError, list_instances, load_instance
 from src.models.problem_instance import ProblemInstance
 from src.models.result import ScheduleResult
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET_DIR = PROJECT_ROOT / "dataset"
+DEFAULT_DATASET_DIR = Path(__file__).resolve().parents[2] / "dataset"
 
 SCHEDULE_COLUMNS = ["Machine", "Job", "Operation", "Start", "End", "Duration"]
 HISTORY_COLUMNS = ["Generation", "Best_Makespan", "Avg_Makespan"]
 
 
-@dataclass(frozen=True)
-class InstanceRef:
-    """Reference to a benchmark instance inside a dataset file."""
-
-    name: str
-    file_path: Path
-    label: str
-
-
-def discover_instances(dataset_dir: Path = DEFAULT_DATASET_DIR) -> dict[str, InstanceRef]:
-    """Discover all benchmark instances from dataset files using the project parser."""
-    if not dataset_dir.exists() or not dataset_dir.is_dir():
+def discover_instances(
+    dataset_dir: Path = DEFAULT_DATASET_DIR,
+) -> dict[str, tuple[str, Path]]:
+    """Return {display_label: (instance_name, file_path)} for all valid dataset files."""
+    if not dataset_dir.is_dir():
         return {}
 
-    raw_entries: list[tuple[str, Path]] = []
+    entries: list[tuple[str, Path]] = []
+    counts: dict[str, int] = {}
+
     for file_path in sorted(dataset_dir.glob("*.txt")):
         try:
             names = list_instances(file_path, format_type="auto")
         except ParserError:
             continue
         for name in names:
-            raw_entries.append((name, file_path))
+            entries.append((name, file_path))
+            counts[name] = counts.get(name, 0) + 1
 
-    name_counts: dict[str, int] = {}
-    for name, _ in raw_entries:
-        name_counts[name] = name_counts.get(name, 0) + 1
-
-    refs: dict[str, InstanceRef] = {}
-    for name, file_path in raw_entries:
-        label = f"{name} ({file_path.name})" if name_counts[name] > 1 else name
-        refs[label] = InstanceRef(name=name, file_path=file_path, label=label)
-    return refs
+    # Disambiguate duplicate instance names by appending the source filename.
+    return {
+        (f"{name} ({path.name})" if counts[name] > 1 else name): (name, path)
+        for name, path in entries
+    }
 
 
-def load_selected_instance(ref: InstanceRef) -> ProblemInstance:
-    """Load a single ProblemInstance via the project's parser."""
-    return load_instance(ref.file_path, ref.name, format_type="auto")
+def load_selected_instance(ref: tuple[str, Path]) -> ProblemInstance:
+    """Load a single ProblemInstance from a (name, file_path) reference."""
+    name, file_path = ref
+    return load_instance(file_path, name, format_type="auto")
 
 
 def schedule_to_dataframe(result: ScheduleResult) -> pd.DataFrame:
-    """Convert a ScheduleResult into a DataFrame sorted by Machine and Start time."""
-    rows: list[tuple[int, int, int, dict[str, object]]] = []
-    for machine_id, ops in result.machine_schedules.items():
-        for sched in ops:
-            op = sched.operation
-            rows.append(
-                (
-                    machine_id,
-                    sched.start_time,
-                    sched.end_time,
-                    {
-                        "Machine": f"M{machine_id}",
-                        "Job": f"J{op.job_id}",
-                        "Operation": f"O{op.operation_id}",
-                        "Start": sched.start_time,
-                        "End": sched.end_time,
-                        "Duration": sched.duration,
-                    },
-                )
-            )
-    rows.sort(key=lambda item: (item[0], item[1], item[2]))
-    records = [item[3] for item in rows]
-    return pd.DataFrame(records, columns=SCHEDULE_COLUMNS)
+    """Convert a ScheduleResult to a DataFrame sorted by machine and start time."""
+    ops = [
+        (machine_id, sched)
+        for machine_id, machine_ops in result.machine_schedules.items()
+        for sched in machine_ops
+    ]
+    ops.sort(key=lambda item: (item[0], item[1].start_time, item[1].end_time))
+
+    rows = [
+        {
+            "Machine": f"M{machine_id}",
+            "Job": f"J{sched.operation.job_id}",
+            "Operation": f"O{sched.operation.operation_id}",
+            "Start": sched.start_time,
+            "End": sched.end_time,
+            "Duration": sched.duration,
+        }
+        for machine_id, sched in ops
+    ]
+    return pd.DataFrame(rows, columns=SCHEDULE_COLUMNS)
 
 
 def history_to_dataframe(history: list[tuple[int, int, float]]) -> pd.DataFrame:
-    """Convert (generation, best_makespan, avg_makespan) tuples into a DataFrame."""
-    records = [
-        {
-            "Generation": gen,
-            "Best_Makespan": best,
-            "Avg_Makespan": round(avg, 2),
-        }
+    """Convert (generation, best_makespan, avg_makespan) tuples to a DataFrame."""
+    rows = [
+        {"Generation": gen, "Best_Makespan": best, "Avg_Makespan": round(avg, 2)}
         for gen, best, avg in history
     ]
-    return pd.DataFrame(records, columns=HISTORY_COLUMNS)
+    return pd.DataFrame(rows, columns=HISTORY_COLUMNS)
 
 
 def dataframe_to_csv_bytes(df: pd.DataFrame) -> bytes:
-    """Serialize a DataFrame to UTF-8 CSV bytes."""
+    """Encode a DataFrame as UTF-8 CSV bytes for Streamlit download buttons."""
     return df.to_csv(index=False).encode("utf-8")

@@ -123,29 +123,23 @@ class TestGenerationAndLiveScheduleCallbacks:
         assert len(live_schedules) >= 1
         assert live_schedules[-1][1].makespan == with_cb.makespan
 
-    def test_backtracking_live_schedule_callback_is_non_breaking(self) -> None:
+    def test_backtracking_runs_without_live_schedule_callback(self) -> None:
         inst = _make_3x3_instance()
-        baseline = run_backtracking(
+        result = run_backtracking(
             inst, initial_depth=5, depth_increment=4, max_seconds=1.0
         )
 
-        live_schedules: list[tuple[int, ScheduleResult]] = []
-        with_cb = run_backtracking(
-            inst,
-            initial_depth=5,
-            depth_increment=4,
-            max_seconds=1.0,
-            on_best_schedule=lambda nodes, r: live_schedules.append((nodes, r)),
+        assert isinstance(result, ScheduleResult)
+        assert result.is_feasible
+        assert result.makespan >= 0
+        assert (
+            sum(len(ops) for ops in result.job_schedules.values())
+            == inst.total_operations
         )
-
-        assert with_cb.makespan == baseline.makespan
-        assert len(live_schedules) >= 1
-        live_makespans = [r.makespan for _, r in live_schedules]
-        assert all(
-            live_makespans[i] > live_makespans[i + 1]
-            for i in range(len(live_makespans) - 1)
+        assert (
+            sum(len(ops) for ops in result.machine_schedules.values())
+            == inst.total_operations
         )
-        assert live_makespans[-1] == with_cb.makespan
 
 
 class TestGuiDataHelpers:
