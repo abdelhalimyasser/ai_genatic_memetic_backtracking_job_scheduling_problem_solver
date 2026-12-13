@@ -21,8 +21,7 @@ This module implements mutation operators for the genetic algorithm, specificall
 from __future__ import annotations
 
 import random
-
-
+                                            
 def swap_mutation(chromosome: list[int], mutation_rate: float, rng: random.Random) -> list[int]:
     # make sure the mutation rate is valid
     if not (0.0 <= mutation_rate <= 1.0):

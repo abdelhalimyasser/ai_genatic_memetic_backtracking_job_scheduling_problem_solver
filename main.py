@@ -1,10 +1,3 @@
-"""Main entry point for the Job Shop Scheduling Problem (JSSP) Solver app.
-
-Supports launching directly via Python or via the Streamlit CLI:
-    python main.py [streamlit options...]
-    streamlit run main.py [streamlit options...]
-"""
-
 from __future__ import annotations
 
 import os
@@ -17,13 +10,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the JSSP Solver Streamlit application.
-
-    When already executing inside an active Streamlit runtime (e.g., via
-    `streamlit run main.py` or Streamlit's `AppTest`), render the GUI directly.
-    Otherwise (e.g., via `python main.py`), bootstrap the Streamlit server
-    targeting this entry-point script and forward any CLI arguments.
-    """
     from streamlit import runtime
 
     if runtime.exists():

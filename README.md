@@ -1,4 +1,4 @@
-# AI-310 Course Projects
+# AI-310 Course Project
 
 <img width="130" height="145" alt="capital-university" src="https://github.com/user-attachments/assets/9c54c09a-8d41-4d43-90d2-c283edc93fc2" align="right"/>
 
@@ -22,7 +22,7 @@ To solve and analyze this problem, our system implements and benchmarks three di
 
 1. **Backtracking Search Algorithm:** An exact solver that systematically and recursively explores the decision space. It incrementally builds a schedule and backtracks upon constraint violation, guaranteeing the optimal solution for small problem instances.
 2. **Genetic Algorithm (GA):** An evolutionary metaheuristic that maintains a population of candidate schedules. It utilizes specialized chromosome encoding, selection, crossover, and mutation operators to evolve and improve solutions over successive generations.
-3. **Memetic Algorithm (MA):** A hybrid metaheuristic that extends the GA by integrating global population-based exploration with localized heuristic refinement (Individual Learning / Local Search). This ensures faster convergence and better escapes from local optima.
+3. **Memetic Algorithm (MA):** A hybrid metaheuristic that extends the GA by integrating global population-based exploration with localized heuristic refinement built on Local Search using Tabu Search and N5. This ensures faster convergence and better escapes from local optima.
 
 ---
 

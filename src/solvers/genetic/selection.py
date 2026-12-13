@@ -10,13 +10,13 @@ This module implements selection operators for the genetic algorithm, specifical
 
 ### References:
 
-- [Heuristic Approaches for Solving Job-Shop Scheduling Problems](../../../docs/references/Heuristic_Approaches_for_Solving_Job-Shop_Scheduling_Problems.pdf)
+- Heuristic Approaches for Solving Job-Shop Scheduling Problems
     - **Sarah M. Nasr**, **Sahar A. Sallam**, and **Rizk M. Rizk-Allah**, `ISSN: 1110-1180`, `1, January 2026`
 
-- [ANALYSIS OF SELECTION SCHEMES FOR SOLVING JOB SHOP SCHEDULING PROBLEM USING GENETIC ALGORITHM](../../../docs/references/ANALYSIS_OF_SELECTION_SCHEMES_FOR_SOLVING_JOB_SHOP_SCHEDULING_PROBLEM_USING_GA.pdf)
+- ANALYSIS OF SELECTION SCHEMES FOR SOLVING JOB SHOP SCHEDULING PROBLEM USING GENETIC ALGORITHM
     - **A.Ranjini**, **B.S.E.Zoraida**, `eISSN: 2319-1163`, ` 11, November 2013`
 
-- [Genetic Algorithm Performance with Different Selection Strategies in Solving TSP]()
+- Genetic Algorithm Performance with Different Selection Strategies in Solving TSP
     - **Noraini Mohd Razali**, **John Geraghty**, `ISSN: 2078-0966 (Online)`, `6 - 8, July 2011`
 """
 

@@ -15,6 +15,11 @@ The tabu list stores the last `tenure` moves (pairs of operations swapped).
 
 ### References:
 
+- A hybrid genetic algorithm for the job shop scheduling problem
+    - Jose Fernando Goncßalves a, Jorge Jose de Magalh~aes Mendes b, Maurcio G.C. Resende, `10.1016/j.ejor.2004.03.012`, `24 June 2004`
+
+
+
 """
 
 from __future__ import annotations
