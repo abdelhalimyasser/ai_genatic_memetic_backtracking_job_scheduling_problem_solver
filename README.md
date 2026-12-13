@@ -1,5 +1,7 @@
 # AI-310 Course Projects
 
+<img width="130" height="145" alt="capital-university" src="https://github.com/user-attachments/assets/9c54c09a-8d41-4d43-90d2-c283edc93fc2" align="right"/>
+
 **Faculty of Computing and Artificial Intelligence**
 **Capital University** *~(Formerly Helwan University)*
 
@@ -9,9 +11,6 @@
 **Academic Year:** 2026/2027
 
 <br>
-
-<img width="130" height="145" alt="capital-university" src="https://github.com/user-attachments/assets/9c54c09a-8d41-4d43-90d2-c283edc93fc2" />
-
 
 ---
 
