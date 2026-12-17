@@ -56,6 +56,53 @@ class TestTournamentSelection:
         assert len(picks) > 1
 
 
+class TestTournamentSelectionEdgeCases:
+    def test_tournament_size_one_can_select_any_individual(self) -> None:
+        population = [[0], [1], [2], [3]]
+        fitnesses = [10, 20, 30, 40]
+        rng = random.Random(11)
+        picks = {
+            tournament_selection(population, fitnesses, rng, tournament_size=1)[0]
+            for _ in range(60)
+        }
+        assert picks == {0, 1, 2, 3}
+
+    def test_tournament_size_at_least_population_picks_global_best(self) -> None:
+        population = [[0], [1], [2], [3]]
+        fitnesses = [25, 12, 40, 18]
+        for size in (len(population), len(population) + 5):
+            for seed in range(10):
+                chosen = tournament_selection(
+                    population, fitnesses, random.Random(seed), tournament_size=size
+                )
+                assert chosen == [1]
+
+    @pytest.mark.parametrize("bad_size", [0, -1, -5])
+    def test_non_positive_tournament_size_clamps_to_one(self, bad_size: int) -> None:
+        population = [[0, 1], [1, 0]]
+        chosen = tournament_selection(
+            population, [10, 20], random.Random(0), tournament_size=bad_size
+        )
+        assert chosen in population
+
+    def test_single_element_population_returns_a_copy(self) -> None:
+        population = [[0, 1, 0, 1]]
+        chosen = tournament_selection(population, [12], random.Random(0), 3)
+        assert chosen == [0, 1, 0, 1]
+        assert chosen is not population[0]
+
+    def test_extreme_fitness_values(self) -> None:
+        population = [[0], [1], [2], [3]]
+        fitnesses = [0, 1, 10**6, 10**9]
+        rng = random.Random(99)
+        counts = Counter(
+            tournament_selection(population, fitnesses, rng, 2)[0]
+            for _ in range(100)
+        )
+        assert counts[0] > counts[2]
+        assert counts[3] == 0
+
+
 class TestRouletteWheelSelection:
     def test_prefers_lower_makespan(self) -> None:
         population = [[0], [1], [2]]
@@ -98,8 +145,9 @@ class TestRankBasedSelection:
     def test_tied_candidates_receive_equal_rank_weights(self) -> None:
         population = [[0], [1], [2], [3]]
         fitnesses = [10, 10, 30, 30]
+        rng = random.Random(8)
         counts = Counter(
-            rank_based_selection(population, fitnesses, random.Random(8))[0]
+            rank_based_selection(population, fitnesses, rng)[0]
             for _ in range(1600)
         )
         assert all(counts[index] > 0 for index in range(4))
@@ -108,9 +156,10 @@ class TestRankBasedSelection:
 
     def test_all_equal_fitnesses_are_sampled_without_bias(self) -> None:
         population = [[0], [1], [2], [3]]
+        rng = random.Random(99)
         counts = Counter(
-            rank_based_selection(population, [5, 5, 5, 5], random.Random(seed))[0]
-            for seed in range(400)
+            rank_based_selection(population, [5, 5, 5, 5], rng)[0]
+            for _ in range(400)
         )
         assert set(counts) == {0, 1, 2, 3}
         assert max(counts.values()) - min(counts.values()) < 50
