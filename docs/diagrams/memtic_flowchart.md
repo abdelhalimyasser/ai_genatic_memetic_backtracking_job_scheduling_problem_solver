@@ -10,7 +10,7 @@ flowchart TD
     D -->|Yes| E[Copy elite chromosomes if enabled]
     E --> F{Next generation full?}
 
-    F -->|No| G[Select two parents via tournament selection]
+    F -->|No| G[Select two parents using configured selection method]
     G --> H{Apply crossover?}
     H -->|Yes| H1[Create child via job-based crossover]
     H -->|No| H2[Copy first parent as child]

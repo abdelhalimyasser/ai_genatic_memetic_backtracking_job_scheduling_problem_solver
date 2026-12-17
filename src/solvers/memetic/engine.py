@@ -6,7 +6,7 @@ How it works:
 1. Initialize a population of OBR chromosomes representing potential schedules.
 2. For a fixed number of generations:
    a. Evaluate the fitness (makespan) of each chromosome.
-   b. Select parents using tournament selection.
+   b. Select parents using the configured Tournament, Roulette Wheel, or Rank-Based operator.
    c. Apply crossover and mutation to generate offspring.
    d. Optionally apply local search (tabu search) to improve offspring.
 3. Return the best schedule found after all generations.

@@ -11,7 +11,7 @@
  	E -->|Yes| F[Copy elite chromosomes if enabled]
         F --> G{Next generation full?}
   
-        G -->|No| H[Select two parents via tournament selection]
+        G -->|No| H[Select two parents using configured selection method]
         H --> I{Apply crossover?}
         I -->|Yes| J[Create child via job-based crossover] 
         I -->|No| K[Copy first parent as child]

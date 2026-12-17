@@ -5,7 +5,7 @@ This module implements a genetic algorithm to solve the job scheduling problem.
 ### How the Genetic Algorithm Works
 1. **Initialization**: Create an initial population of chromosomes, where each chromosome represents a potential schedule using OBR encoding.
 2. **Evaluation**: Decode each chromosome into a schedule and evaluate its fitness based on the makespan.
-3. **Selection**: Use tournament selection to choose parents for reproduction based on their fitness.
+3. **Selection**: Choose parents with the configured Tournament, Roulette Wheel, or Rank-Based operator.
 4. **Crossover**: Apply job-based crossover to generate offspring from selected parents.
 5. **Mutation**: Apply swap mutation to introduce variability in the offspring.
 6. **Replacement**: Form the next generation by selecting the best individuals from the current population and the newly created offspring, optionally using elitism to retain the best solutions.
