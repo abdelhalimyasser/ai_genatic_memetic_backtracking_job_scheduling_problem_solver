@@ -72,20 +72,18 @@ def roulette_wheel_selection(
     Select one candidate using roulette-wheel sampling.
 
     Since makespan is a cost to minimize, raw makespan must not be used directly
-    as a probability weight. The shifted inverse-cost weight
+    as a probability weight. For the non-negative makespan objective, use
 
-        w_i = 1 / (1 + makespan_i - best_makespan)
+        w_i = 1 / (1 + makespan_i)
 
-    is always positive, gives lower-makespan candidates higher probability, and
-    handles zero makespans and equal-fitness populations without division by zero.
+    so lower-makespan candidates receive higher probability. Adding one keeps
+    the weight finite when a zero-makespan candidate is present.
     """
     _validate_selection_inputs(population, fitnesses)
 
-    best_fitness = min(fitnesses)
-    weights = [
-        1.0 / (1.0 + float(fitness - best_fitness))
-        for fitness in fitnesses
-    ]
+    if any(fitness < 0 for fitness in fitnesses):
+        raise ValueError("makespan fitness values must be non-negative")
+    weights = [1.0 / (1.0 + float(fitness)) for fitness in fitnesses]
     selected_idx = rng.choices(range(len(population)), weights=weights, k=1)[0]
     return _copy_selected(population, selected_idx)
 

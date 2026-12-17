@@ -122,6 +122,10 @@ class TestRouletteWheelSelection:
             )
             assert selected in population
 
+    def test_negative_makespans_are_rejected(self) -> None:
+        with pytest.raises(ValueError, match="non-negative"):
+            roulette_wheel_selection([[0], [1]], [-1, 2], random.Random(0))
+
     def test_deterministic_for_same_seed_and_returns_copy(self) -> None:
         population = [[0, 1], [1, 0], [2, 2]]
         fitnesses = [12, 8, 15]
