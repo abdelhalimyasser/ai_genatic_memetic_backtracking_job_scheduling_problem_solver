@@ -12,8 +12,11 @@ from streamlit.testing.v1 import AppTest
 from src.gui.charts import (
     BG_MAIN,
     BG_SURFACE,
+    SOLVER_COLORS,
     TEXT_PRIMARY,
     build_gantt_figure,
+    build_makespan_comparison_figure,
+    build_runtime_comparison_figure,
     close_figure,
     create_convergence_figure,
     draw_convergence_figure,
@@ -231,6 +234,202 @@ class TestGuiCharts:
             assert "End:" in trace.hovertemplate
             assert "Duration:" in trace.hovertemplate
 
+    def test_comparison_charts_single_instance_multi_run_and_colors(self) -> None:
+        df = pd.DataFrame(
+            [
+                {
+                    "Algorithm": "Backtracking",
+                    "Best Makespan": 55,
+                    "Worst Makespan": 55,
+                    "Average Makespan": 55.0,
+                    "STD": 0.0,
+                    "Execution Time (sec)": 0.125,
+                },
+                {
+                    "Algorithm": "Genetic Algorithm",
+                    "Best Makespan": 57,
+                    "Worst Makespan": 62,
+                    "Average Makespan": 59.4,
+                    "STD": 1.85,
+                    "Execution Time (sec)": 0.4521,
+                },
+                {
+                    "Algorithm": "Memetic Algorithm",
+                    "Best Makespan": 55,
+                    "Worst Makespan": 58,
+                    "Average Makespan": 56.2,
+                    "STD": 1.1,
+                    "Execution Time (sec)": 0.8934,
+                },
+            ]
+        )
+
+        makespan_fig = build_makespan_comparison_figure(df, show_mean=True)
+        runtime_fig = build_runtime_comparison_figure(df)
+
+        # Dark theme & layout
+        for fig in (makespan_fig, runtime_fig):
+            assert fig.layout.paper_bgcolor == BG_MAIN
+            assert fig.layout.plot_bgcolor == BG_SURFACE
+            assert fig.layout.font.color == TEXT_PRIMARY
+            assert fig.layout.barmode == "group"
+            assert list(fig.layout.xaxis.categoryarray) == [
+                "Backtracking",
+                "Genetic Algorithm",
+                "Memetic Algorithm",
+            ]
+
+        # Chart 1: Best + Mean bars per solver = 6 traces, exact labels on top
+        assert len(makespan_fig.data) == 6
+        assert "Makespan" in makespan_fig.layout.title.text
+        assert "Lower is Better" in makespan_fig.layout.title.text
+        makespan_by_name = {trace.name: trace for trace in makespan_fig.data}
+        assert makespan_by_name["Backtracking (Best)"].text == ("55",)
+        assert makespan_by_name["Genetic Algorithm (Best)"].text == ("57",)
+        assert makespan_by_name["Genetic Algorithm (Mean)"].text == ("59.4",)
+        assert makespan_by_name["Memetic Algorithm (Mean)"].text == ("56.2",)
+        for trace in makespan_fig.data:
+            assert trace.textposition == "outside"
+
+        # Chart 2: Runtime bars per solver = 3 traces, exact labels on top
+        assert len(runtime_fig.data) == 3
+        assert "Execution Time" in runtime_fig.layout.title.text
+        runtime_by_name = {trace.name: trace for trace in runtime_fig.data}
+        assert runtime_by_name["Backtracking"].text == ("0.1250s",)
+        assert runtime_by_name["Genetic Algorithm"].text == ("0.4521s",)
+        assert runtime_by_name["Memetic Algorithm"].text == ("0.8934s",)
+        for trace in runtime_fig.data:
+            assert trace.textposition == "outside"
+
+        # Consistent solver colors across both charts
+        for solver in ("Backtracking", "Genetic Algorithm", "Memetic Algorithm"):
+            expected = SOLVER_COLORS[solver]
+            assert makespan_by_name[f"{solver} (Best)"].marker.color == expected
+            assert makespan_by_name[f"{solver} (Mean)"].marker.color == expected
+            assert runtime_by_name[solver].marker.color == expected
+
+    def test_comparison_charts_subset_solvers_and_single_run(self) -> None:
+        df = pd.DataFrame(
+            [
+                {
+                    "Algorithm": "Genetic Algorithm",
+                    "Best Makespan": 60,
+                    "Worst Makespan": 60,
+                    "Average Makespan": 60.0,
+                    "STD": 0.0,
+                    "Execution Time (sec)": 0.25,
+                },
+                {
+                    "Algorithm": "Memetic Algorithm",
+                    "Best Makespan": 55,
+                    "Worst Makespan": 55,
+                    "Average Makespan": 55.0,
+                    "STD": 0.0,
+                    "Execution Time (sec)": 0.6,
+                },
+            ]
+        )
+
+        # Auto-detects single run (Best == Mean and STD == 0) -> only Best bars
+        makespan_fig = build_makespan_comparison_figure(df)
+        runtime_fig = build_runtime_comparison_figure(df)
+
+        assert list(makespan_fig.layout.xaxis.categoryarray) == [
+            "Genetic Algorithm",
+            "Memetic Algorithm",
+        ]
+        assert len(makespan_fig.data) == 2
+        assert len(runtime_fig.data) == 2
+        assert makespan_fig.data[0].name == "Genetic Algorithm"
+        assert makespan_fig.data[1].name == "Memetic Algorithm"
+        assert makespan_fig.data[0].marker.color == SOLVER_COLORS["Genetic Algorithm"]
+        assert makespan_fig.data[1].marker.color == SOLVER_COLORS["Memetic Algorithm"]
+        assert runtime_fig.data[0].marker.color == SOLVER_COLORS["Genetic Algorithm"]
+        assert runtime_fig.data[1].marker.color == SOLVER_COLORS["Memetic Algorithm"]
+
+    def test_comparison_charts_adapt_to_multiple_instances_and_empty(self) -> None:
+        multi_df = pd.DataFrame(
+            [
+                {
+                    "Instance": "ft06",
+                    "Algorithm": "Backtracking",
+                    "Best Makespan": 55,
+                    "Average Makespan": 55.0,
+                    "STD": 0.0,
+                    "Execution Time (sec)": 0.12,
+                },
+                {
+                    "Instance": "ft06",
+                    "Algorithm": "Genetic Algorithm",
+                    "Best Makespan": 58,
+                    "Average Makespan": 60.5,
+                    "STD": 1.2,
+                    "Execution Time (sec)": 0.35,
+                },
+                {
+                    "Instance": "ft06",
+                    "Algorithm": "Memetic Algorithm",
+                    "Best Makespan": 55,
+                    "Average Makespan": 56.0,
+                    "STD": 0.8,
+                    "Execution Time (sec)": 0.72,
+                },
+                {
+                    "Instance": "la01",
+                    "Algorithm": "Genetic Algorithm",
+                    "Best Makespan": 680,
+                    "Average Makespan": 695.0,
+                    "STD": 8.5,
+                    "Execution Time (sec)": 1.15,
+                },
+                {
+                    "Instance": "la01",
+                    "Algorithm": "Memetic Algorithm",
+                    "Best Makespan": 666,
+                    "Average Makespan": 671.5,
+                    "STD": 4.0,
+                    "Execution Time (sec)": 2.40,
+                },
+            ]
+        )
+
+        makespan_fig = build_makespan_comparison_figure(multi_df)
+        runtime_fig = build_runtime_comparison_figure(multi_df)
+
+        assert makespan_fig.layout.barmode == "group"
+        assert runtime_fig.layout.barmode == "group"
+        assert makespan_fig.layout.xaxis.title.text == "Instance"
+        assert runtime_fig.layout.xaxis.title.text == "Instance"
+        assert list(makespan_fig.layout.xaxis.categoryarray) == ["ft06", "la01"]
+        assert list(runtime_fig.layout.xaxis.categoryarray) == ["ft06", "la01"]
+
+        # Missing Backtracking on la01 handled cleanly as None
+        rt_by_solver = {t.name: t for t in runtime_fig.data}
+        assert list(rt_by_solver["Backtracking"].x) == ["ft06", "la01"]
+        assert list(rt_by_solver["Backtracking"].y) == [0.12, None]
+        assert rt_by_solver["Backtracking"].marker.color == SOLVER_COLORS["Backtracking"]
+        assert rt_by_solver["Genetic Algorithm"].marker.color == SOLVER_COLORS["Genetic Algorithm"]
+        assert rt_by_solver["Memetic Algorithm"].marker.color == SOLVER_COLORS["Memetic Algorithm"]
+
+        # Single unique value in an "Instance" column still renders single-instance mode
+        single_inst_col_df = multi_df[multi_df["Instance"] == "ft06"]
+        single_fig = build_runtime_comparison_figure(single_inst_col_df)
+        assert single_fig.layout.xaxis.title.text == "Algorithm"
+        assert list(single_fig.layout.xaxis.categoryarray) == [
+            "Backtracking",
+            "Genetic Algorithm",
+            "Memetic Algorithm",
+        ]
+
+        # Empty DataFrame edge case
+        empty_df = pd.DataFrame(columns=["Algorithm", "Best Makespan", "Execution Time (sec)"])
+        empty_mk = build_makespan_comparison_figure(empty_df)
+        empty_rt = build_runtime_comparison_figure(empty_df)
+        assert len(empty_mk.data) == 0
+        assert len(empty_rt.data) == 0
+        assert len(empty_mk.layout.annotations) == 1
+        assert len(empty_rt.layout.annotations) == 1
+
 
 class TestStreamlitAppEndToEnd:
     def test_app_runs_all_three_solvers_cleanly(self) -> None:
@@ -275,6 +474,46 @@ class TestStreamlitAppEndToEnd:
         assert len(at.dataframe[0].value) == 36
 
         # Ensure zero leaked Matplotlib figures
+        assert set(plt.get_fignums()) == before_figs
+
+    def test_benchmark_tab_renders_summary_and_comparison_charts(self) -> None:
+        before_figs = set(plt.get_fignums())
+        app_path = Path(__file__).resolve().parents[2] / "main.py"
+        at = AppTest.from_file(app_path, default_timeout=60)
+        at.run()
+        assert not at.exception
+
+        # Configure fast benchmark parameters in the Benchmark & Analysis tab
+        at.number_input(key="cmp_runs").set_value(2).run()
+        at.number_input(key="cmp_bt_sec").set_value(0.15).run()
+        at.number_input(key="cmp_ga_pop").set_value(6).run()
+        at.number_input(key="cmp_ga_gen").set_value(4).run()
+        at.number_input(key="cmp_ma_pop").set_value(6).run()
+        at.number_input(key="cmp_ma_gen").set_value(3).run()
+        at.number_input(key="cmp_ma_titer").set_value(3).run()
+        at.number_input(key="cmp_ma_neigh").set_value(3).run()
+        at.button(key="btn_run_cmp").click().run()
+
+        assert not at.exception
+        saved = at.session_state["benchmark_comparison"]
+        assert list(saved["summary_df"]["Algorithm"]) == [
+            "Backtracking",
+            "Genetic Algorithm",
+            "Memetic Algorithm",
+        ]
+        assert saved["runs"] == 2
+        assert any(df.value.equals(saved["summary_df"]) for df in at.dataframe)
+
+        # Re-run with only 2 solvers (uncheck Backtracking)
+        at.checkbox(key="cmp_use_bt").uncheck().run()
+        at.button(key="btn_run_cmp").click().run()
+
+        assert not at.exception
+        saved_two = at.session_state["benchmark_comparison"]
+        assert list(saved_two["summary_df"]["Algorithm"]) == [
+            "Genetic Algorithm",
+            "Memetic Algorithm",
+        ]
         assert set(plt.get_fignums()) == before_figs
 
 

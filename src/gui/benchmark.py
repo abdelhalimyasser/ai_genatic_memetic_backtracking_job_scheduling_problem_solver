@@ -9,7 +9,13 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from src.gui.charts import close_figure, create_convergence_figure
+from src.gui.charts import (
+    PLOTLY_CONFIG,
+    build_makespan_comparison_figure,
+    build_runtime_comparison_figure,
+    close_figure,
+    create_convergence_figure,
+)
 from src.gui.data import dataframe_to_csv_bytes, load_selected_instance
 from src.models.problem_instance import ProblemInstance
 from src.solvers.backtracking import run_backtracking
@@ -132,6 +138,7 @@ def _run_comparison(
 
     return {
         "instance_name": instance.name,
+        "runs": runs,
         "summary_df": pd.DataFrame(rows),
         "ga_best_history": ga_best_history,
         "ma_best_history": ma_best_history,
@@ -271,6 +278,33 @@ def render_benchmark_tab(
         mime="text/csv",
         key="dl_cmp_csv",
     )
+
+    if not summary_df.empty:
+        st.subheader("Algorithm Performance Comparison")
+        has_stochastic = any(
+            algo in ("Genetic Algorithm", "Memetic Algorithm")
+            for algo in summary_df["Algorithm"].astype(str).tolist()
+        )
+        runs_val = saved.get("runs")
+        show_mean = (runs_val > 1 and has_stochastic) if runs_val is not None else None
+
+        col_makespan, col_runtime = st.columns(2)
+        with col_makespan:
+            st.plotly_chart(
+                build_makespan_comparison_figure(summary_df, show_mean=show_mean),
+                width="stretch",
+                theme=None,
+                config=PLOTLY_CONFIG,
+                key="cmp_makespan_bar",
+            )
+        with col_runtime:
+            st.plotly_chart(
+                build_runtime_comparison_figure(summary_df),
+                width="stretch",
+                theme=None,
+                config=PLOTLY_CONFIG,
+                key="cmp_runtime_bar",
+            )
 
     ga_hist = saved["ga_best_history"]
     ma_hist = saved["ma_best_history"]
