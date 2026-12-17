@@ -31,7 +31,7 @@ from src.solvers.genetic.encoding import (
     evaluate_fitness,
 )
 from src.solvers.genetic.mutation import swap_mutation
-from src.solvers.genetic.selection import tournament_selection
+from src.solvers.genetic.selection import SELECTION_METHODS, SelectionMethod, select_parent
 from src.solvers.memetic.tabu_search import tabu_search
 
 
@@ -71,13 +71,18 @@ def run_memetic_algorithm(
     seed: int | None = None,
     on_generation: Callable[[int, int, float], None] | None = None,
     on_best_schedule: Callable[[int, ScheduleResult], None] | None = None,
+    selection_method: SelectionMethod = "tournament",
 ) -> ScheduleResult:
     # Step 1: Validate parameters
     _check_positive_integer("population_size", population_size)
     _check_non_negative_integer("generations", generations)
     _check_probability("crossover_rate", crossover_rate)
     _check_probability("mutation_rate", mutation_rate)
-    _check_positive_integer("tournament_size", tournament_size)
+    if selection_method not in SELECTION_METHODS:
+        choices = ", ".join(SELECTION_METHODS)
+        raise ValueError(f"selection_method must be one of: {choices}")
+    if selection_method == "tournament":
+        _check_positive_integer("tournament_size", tournament_size)
     _check_non_negative_integer("elitism_count", elitism_count)
     if not (0 <= elitism_count <= population_size):
         raise ValueError("elitism_count must be between 0 and population_size")
@@ -113,11 +118,19 @@ def run_memetic_algorithm(
                 next_fitnesses.append(fitnesses[idx])
 
         while len(next_population) < population_size:
-            parent1 = tournament_selection(
-                population, fitnesses, rng, tournament_size=tournament_size
+            parent1 = select_parent(
+                population,
+                fitnesses,
+                rng,
+                selection_method=selection_method,
+                tournament_size=tournament_size,
             )
-            parent2 = tournament_selection(
-                population, fitnesses, rng, tournament_size=tournament_size
+            parent2 = select_parent(
+                population,
+                fitnesses,
+                rng,
+                selection_method=selection_method,
+                tournament_size=tournament_size,
             )
 
             # Crossover

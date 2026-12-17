@@ -33,7 +33,7 @@ from src.models.result import ScheduleResult
 from src.solvers.genetic.crossover import job_based_crossover
 from src.solvers.genetic.encoding import create_chromosome, decode_active_obr, evaluate_fitness
 from src.solvers.genetic.mutation import swap_mutation
-from src.solvers.genetic.selection import tournament_selection
+from src.solvers.genetic.selection import SELECTION_METHODS, SelectionMethod, select_parent
 
 
 def _check_positive_integer(name: str, value: object) -> None:
@@ -68,6 +68,7 @@ def run_genetic_algorithm(
         seed: int | None = None,
         on_generation: Callable[[int, int, float], None] | None = None,
         on_best_schedule: Callable[[int, ScheduleResult], None] | None = None,
+        selection_method: SelectionMethod = "tournament",
 ) -> ScheduleResult:
     
     # make sure all parameters are valid
@@ -75,7 +76,11 @@ def run_genetic_algorithm(
     _check_non_negative_integer("generations", generations)
     _check_probability("crossover_rate", crossover_rate)
     _check_probability("mutation_rate", mutation_rate)
-    _check_positive_integer("tournament_size", tournament_size)
+    if selection_method not in SELECTION_METHODS:
+        choices = ", ".join(SELECTION_METHODS)
+        raise ValueError(f"selection_method must be one of: {choices}")
+    if selection_method == "tournament":
+        _check_positive_integer("tournament_size", tournament_size)
     _check_non_negative_integer("elitism_count", elitism_count)
 
     if not (0 <= elitism_count <= population_size):
@@ -103,8 +108,20 @@ def run_genetic_algorithm(
 
         # fill the rest of the new population
         while len(next_population) < population_size:
-            parent1 = tournament_selection(population, fitnesses, rng, tournament_size=tournament_size)
-            parent2 = tournament_selection(population, fitnesses, rng, tournament_size=tournament_size)
+            parent1 = select_parent(
+                population,
+                fitnesses,
+                rng,
+                selection_method=selection_method,
+                tournament_size=tournament_size,
+            )
+            parent2 = select_parent(
+                population,
+                fitnesses,
+                rng,
+                selection_method=selection_method,
+                tournament_size=tournament_size,
+            )
 
             # apply crossover or just copy parent1
             if rng.random() < crossover_rate:

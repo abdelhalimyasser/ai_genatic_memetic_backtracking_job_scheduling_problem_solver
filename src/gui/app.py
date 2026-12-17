@@ -38,6 +38,11 @@ from src.solvers.memetic import run_memetic_algorithm
 
 ALGORITHMS = ["Genetic Algorithm", "Memetic Algorithm", "Backtracking"]
 LIVE_UPDATE_SEC = 0.20  # Throttle mid-run chart redraws so Streamlit stays responsive.
+SELECTION_METHOD_LABELS = {
+    "Tournament": "tournament",
+    "Roulette Wheel": "roulette_wheel",
+    "Rank-Based": "rank_based",
+}
 
 
 @st.cache_data(show_spinner=False)
@@ -139,13 +144,24 @@ def _render_sidebar(
 
     if algo in ("Genetic Algorithm", "Memetic Algorithm"):
         is_ga = algo == "Genetic Algorithm"
+        selection_label = st.sidebar.selectbox(
+            "Selection Method", list(SELECTION_METHOD_LABELS), index=0
+        )
         pop_size = int(st.sidebar.number_input("Population Size", min_value=1, value=50))
         params = {
             "population_size": pop_size,
             "generations": int(st.sidebar.number_input("Generations", min_value=1 if is_ga else 0, value=100)),
             "crossover_rate": float(st.sidebar.number_input("Crossover Rate", 0.0, 1.0, 0.80, step=0.05)),
             "mutation_rate": float(st.sidebar.number_input("Mutation Rate", 0.0, 1.0, 0.10, step=0.05)),
-            "tournament_size": int(st.sidebar.number_input("Tournament Size", min_value=1, value=3)),
+            "selection_method": SELECTION_METHOD_LABELS[selection_label],
+            "tournament_size": int(
+                st.sidebar.number_input(
+                    "Tournament Size",
+                    min_value=1,
+                    value=3,
+                    disabled=selection_label != "Tournament",
+                )
+            ),
             "elitism_count": int(st.sidebar.number_input("Elitism Count", min_value=1 if is_ga else 0, max_value=pop_size, value=1)),
         }
         if not is_ga:

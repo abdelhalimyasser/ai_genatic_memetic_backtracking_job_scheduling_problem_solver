@@ -16,6 +16,17 @@ from src.solvers.backtracking import run_backtracking
 from src.solvers.genetic import run_genetic_algorithm
 from src.solvers.memetic import run_memetic_algorithm
 
+SELECTION_METHOD_LABELS = {
+    "Tournament": "tournament",
+    "Roulette Wheel": "roulette_wheel",
+    "Rank-Based": "rank_based",
+}
+SELECTION_METHOD_DISPLAY = {
+    "tournament": "Tournament",
+    "roulette_wheel": "Roulette Wheel",
+    "rank_based": "Rank-Based",
+}
+
 
 @st.cache_data(show_spinner=False)
 def _load_cached_instance(name: str, file_path: str) -> ProblemInstance:
@@ -122,7 +133,9 @@ def _run_comparison(
                     best_history = run_history
                 done += 1
 
-            rows.append(_summarize_runs(label, makespans, runtimes, lb))
+            method_key = params.get("selection_method", "tournament")
+            method_label = SELECTION_METHOD_DISPLAY.get(method_key, str(method_key))
+            rows.append(_summarize_runs(f"{label} ({method_label})", makespans, runtimes, lb))
             if label == "Genetic Algorithm":
                 ga_best_history = best_history
             else:
@@ -187,7 +200,8 @@ def render_benchmark_tab(
         ga_gen = int(st.number_input("Generations", min_value=1, value=100, disabled=not use_ga, key="cmp_ga_gen"))
         ga_cx = float(st.number_input("Crossover Rate", 0.0, 1.0, 0.80, step=0.05, disabled=not use_ga, key="cmp_ga_cx"))
         ga_mut = float(st.number_input("Mutation Rate", 0.0, 1.0, 0.10, step=0.05, disabled=not use_ga, key="cmp_ga_mut"))
-        ga_tourn = int(st.number_input("Tournament Size", min_value=1, value=3, disabled=not use_ga, key="cmp_ga_tourn"))
+        ga_selection_label = st.selectbox("Selection Method", list(SELECTION_METHOD_LABELS), disabled=not use_ga, key="cmp_ga_selection")
+        ga_tourn = int(st.number_input("Tournament Size", min_value=1, value=3, disabled=(not use_ga or ga_selection_label != "Tournament"), key="cmp_ga_tourn"))
         ga_elite = int(st.number_input("Elitism Count", min_value=0, max_value=ga_pop, value=min(1, ga_pop), disabled=not use_ga, key="cmp_ga_elite"))
 
     with col_ma:
@@ -196,7 +210,8 @@ def render_benchmark_tab(
         ma_gen = int(st.number_input("Generations", min_value=0, value=100, disabled=not use_ma, key="cmp_ma_gen"))
         ma_cx = float(st.number_input("Crossover Rate", 0.0, 1.0, 0.80, step=0.05, disabled=not use_ma, key="cmp_ma_cx"))
         ma_mut = float(st.number_input("Mutation Rate", 0.0, 1.0, 0.10, step=0.05, disabled=not use_ma, key="cmp_ma_mut"))
-        ma_tourn = int(st.number_input("Tournament Size", min_value=1, value=3, disabled=not use_ma, key="cmp_ma_tourn"))
+        ma_selection_label = st.selectbox("Selection Method", list(SELECTION_METHOD_LABELS), disabled=not use_ma, key="cmp_ma_selection")
+        ma_tourn = int(st.number_input("Tournament Size", min_value=1, value=3, disabled=(not use_ma or ma_selection_label != "Tournament"), key="cmp_ma_tourn"))
         ma_elite = int(st.number_input("Elitism Count", min_value=0, max_value=ma_pop, value=min(1, ma_pop), disabled=not use_ma, key="cmp_ma_elite"))
         ma_ls = float(st.number_input("Local Search Rate", 0.0, 1.0, 0.30, step=0.05, disabled=not use_ma, key="cmp_ma_ls"))
         ma_tabu_iter = int(st.number_input("Tabu Iterations", min_value=1, value=20, disabled=not use_ma, key="cmp_ma_titer"))
@@ -230,6 +245,7 @@ def render_benchmark_tab(
                 "generations": ga_gen,
                 "crossover_rate": ga_cx,
                 "mutation_rate": ga_mut,
+                "selection_method": SELECTION_METHOD_LABELS[ga_selection_label],
                 "tournament_size": ga_tourn,
                 "elitism_count": ga_elite,
             }
@@ -242,6 +258,7 @@ def render_benchmark_tab(
                 "generations": ma_gen,
                 "crossover_rate": ma_cx,
                 "mutation_rate": ma_mut,
+                "selection_method": SELECTION_METHOD_LABELS[ma_selection_label],
                 "tournament_size": ma_tourn,
                 "elitism_count": ma_elite,
                 "local_search_rate": ma_ls,

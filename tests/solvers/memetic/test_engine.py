@@ -146,10 +146,12 @@ class TestMemeticAlgorithmEngine:
             {"population_size": 6, "generations": 3, "local_search_rate": 1.0, "tabu_iterations": 3, "seed": 1},
             {"population_size": 6, "generations": 3, "crossover_rate": 0.0, "mutation_rate": 0.0, "seed": 1},
             {"population_size": 6, "generations": 3, "tabu_tenure": 0, "seed": 1},
+            {"population_size": 6, "generations": 3, "selection_method": "roulette_wheel", "seed": 1},
+            {"population_size": 6, "generations": 3, "selection_method": "rank_based", "seed": 1},
         ],
     )
     def test_valid_parameter_configurations(
-        self, kwargs: dict[str, int | float]
+        self, kwargs: dict[str, int | float | str]
     ) -> None:
         instance = _make_3x3_instance()
         res = run_memetic_algorithm(instance, **kwargs)  # type: ignore[arg-type]
@@ -167,6 +169,7 @@ class TestMemeticAlgorithmEngine:
             ({"mutation_rate": -0.1}, "mutation_rate"),
             ({"mutation_rate": 1.5}, "mutation_rate"),
             ({"tournament_size": 0}, "tournament_size"),
+            ({"selection_method": "unknown"}, "selection_method"),
             ({"elitism_count": -1}, "elitism_count"),
             ({"population_size": 4, "elitism_count": 5}, "elitism_count"),
             ({"local_search_rate": -0.1}, "local_search_rate"),

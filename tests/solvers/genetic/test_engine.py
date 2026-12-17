@@ -48,6 +48,9 @@ class TestPublicExports:
             "decode_active_obr",
             "evaluate_fitness",
             "tournament_selection",
+            "roulette_wheel_selection",
+            "rank_based_selection",
+            "select_parent",
             "job_based_crossover",
             "swap_mutation",
             "run_genetic_algorithm",
@@ -110,7 +113,7 @@ class TestGeneticAlgorithmEngine:
                 engine_mod, "evaluate_fitness", wraps=engine_mod.evaluate_fitness
             ) as mock_eval,
             patch.object(
-                engine_mod, "tournament_selection", wraps=engine_mod.tournament_selection
+                engine_mod, "select_parent", wraps=engine_mod.select_parent
             ) as mock_select,
             patch.object(
                 engine_mod, "job_based_crossover", wraps=engine_mod.job_based_crossover
@@ -144,7 +147,7 @@ class TestGeneticAlgorithmEngine:
                 engine_mod, "job_based_crossover", wraps=engine_mod.job_based_crossover
             ) as mock_xover_zero,
             patch.object(
-                engine_mod, "tournament_selection", wraps=engine_mod.tournament_selection
+                engine_mod, "select_parent", wraps=engine_mod.select_parent
             ) as mock_select_zero_gen,
         ):
             run_genetic_algorithm(
@@ -159,7 +162,7 @@ class TestGeneticAlgorithmEngine:
             assert mock_select_zero_gen.call_count == 2 * offspring_per_gen * gens
 
         with patch.object(
-            engine_mod, "tournament_selection", wraps=engine_mod.tournament_selection
+            engine_mod, "select_parent", wraps=engine_mod.select_parent
         ) as mock_select_none:
             run_genetic_algorithm(
                 inst, population_size=pop_size, generations=0, seed=11
@@ -200,12 +203,14 @@ class TestGeneticAlgorithmEngine:
             {"population_size": 6, "generations": 5, "elitism_count": 6, "seed": 5},
             {"population_size": 1, "generations": 3, "seed": 5},
             {"population_size": 6, "generations": 4, "tournament_size": 1, "seed": 5},
+            {"population_size": 6, "generations": 4, "selection_method": "roulette_wheel", "seed": 5},
+            {"population_size": 6, "generations": 4, "selection_method": "rank_based", "seed": 5},
             {"population_size": 2, "generations": 4, "tournament_size": 5, "seed": 5},
             {"population_size": 6, "generations": 4, "crossover_rate": 0.0, "mutation_rate": 0.0, "seed": 5},
             {"population_size": 6, "generations": 4, "crossover_rate": 1.0, "mutation_rate": 1.0, "seed": 5},
         ],
     )
-    def test_valid_parameter_configurations(self, kwargs: dict[str, int | float]) -> None:
+    def test_valid_parameter_configurations(self, kwargs: dict[str, int | float | str]) -> None:
         inst = _make_3x3_instance()
         res = run_genetic_algorithm(inst, **kwargs)  # type: ignore[arg-type]
         assert res.is_feasible is True
@@ -226,6 +231,7 @@ class TestGeneticAlgorithmEngine:
             ({"mutation_rate": float("nan")}, "mutation_rate"),
             ({"tournament_size": 0}, "tournament_size"),
             ({"tournament_size": -2}, "tournament_size"),
+            ({"selection_method": "unknown"}, "selection_method"),
             ({"elitism_count": -1}, "elitism_count"),
             ({"population_size": 5, "elitism_count": 6}, "elitism_count"),
         ],
